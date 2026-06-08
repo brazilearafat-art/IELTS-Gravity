@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gravity Typer — Vocabulary</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <style>
+        /* ============ BASE ============ */
+        :root {
+            --bg-1: #2c3e50;
+            --bg-2: #34495e;
+            --panel: #212f3d;
+            --panel-deep: #1c2833;
+            --accent: #3498db;
+            --accent-deep: #2980b9;
+            --good: #2ecc71;
+            --good-deep: #27ae60;
+            --bad: #e74c3c;
+            --bad-deep: #c0392b;
+            --warn: #f39c12;
+            --text: #ecf0f1;
+            --text-mute: #bdc3c7;
+            --text-dim: #7f8c8d;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to bottom right, var(--bg-1), var(--bg-2));
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .game-container {
+            background-color: rgba(44, 62, 80, 0.85);
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+            padding: 35px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 950px;
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--accent);
+            position: relative; /* FIX: anchor overlays & feedback text */
+        }
+
+        h1 {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 3em;
+            margin-bottom: 25px;
+            color: var(--accent);
+            text-shadow: 0 0 15px rgba(52, 152, 219, 0.7);
+            letter-spacing: 2px;
+        }
+
+        /* ============ CANVAS WRAPPER (for correctly-positioned feedback text) ============ */
+        .canvas-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 850px;
+            margin-bottom: 30px;
+        }
+
+        canvas {
+            background-color: var(--panel-deep);
+            border-radius: 15px;
+            border: 2px solid var(--accent-deep);
+            display: block;
+            width: 100%;
+            height: 550px;
+            box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+        }
+
+        /* ============ HUD ============ */
+        .game-info {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            grid-template-rows: auto auto;
+            gap: 8px 16px;
+            width: 100%;
+            max-width: 850px;
+            margin-bottom: 15px;
+            font-size: 1.15em;
+            font-weight: bold;
+            color: var(--text-dim);
+            font-family: 'Roboto Mono', monospace;
+            align-items: center;
+        }
+
+        .score-display {
+            grid-column: 1 / 2;
+            grid-row: 1 / 2;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            color: var(--text-mute);
+        }
+        .score-display .label { font-size: 0.85em; color: var(--text-dim); }
+        .score-display .value {
+            font-size: 1.3em;
+            color: var(--accent);
+            text-shadow: 0 0 8px rgba(52, 152, 219, 0.5);
+            min-width: 50px;
+        }
+
+        .speed-indicator {
+            grid-column: 2 / 3;
+            grid-row: 1 / 2;
+            justify-self: center;
+            font-size: 0.85em;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .speed-indicator .value {
+            color: var(--warn);
+            font-weight: bold;
+        }
+
+        .lives-display-container {
+            grid-column: 3 / 4;
+            grid-row: 1 / 2;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            padding-right: 5px;
+        }
+        .lives-display-container .lives-label {
+            margin-right: 8px;
+            color: var(--text-mute);
+            font-size: 0.9em;
+        }
+
+        .heart-icon {
+            width: 24px;
+            height: 24px;
+            fill: var(--bad);
+            transition: fill 0.3s ease, transform 0.3s ease;
+            filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));
+        }
+        .heart-icon.lost {
+            fill: var(--text-dim);
+            transform: scale(0.85);
+        }
+
+        .progress-bar-container {
+            grid-column: 1 / 4;
+            grid-row: 2 / 3;
+            height: 18px;
+            background-color: var(--bg-2);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--accent-deep);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+            width: 100%;
+            position: relative;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, var(--good), var(--accent));
+            border-radius: 10px;
+            transition: width 0.3s ease-out;
+        }
+        .progress-bar-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75em;
+            color: var(--text);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+            letter-spacing: 1px;
+        }
+
+        /* ============ CONTROLS ============ */
+        .game-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 850px;
+        }
+
+        #wordInput {
+            width: 100%;
+            padding: 18px 25px;
+            border: 2px solid var(--accent-deep);
+            border-radius: 12px;
+            font-size: 1.6em;
+            background-color: var(--panel);
+            color: var(--text);
+            outline: none;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+            margin-bottom: 25px;
+            text-align: center;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease, opacity 0.3s ease;
+            font-family: 'Roboto Mono', monospace;
+            box-sizing: border-box;
+        }
+        #wordInput:focus {
+            border-color: var(--accent);
+            box-shadow: 0 6px 25px rgba(52, 152, 219, 0.6);
+        }
+        #wordInput.correct {
+            background-color: var(--good-deep);
+            border-color: var(--good);
+        }
+        #wordInput.incorrect {
+            background-color: var(--bad-deep);
+            border-color: var(--bad);
+            animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        #wordInput.waiting {
+            opacity: 0.55;
+            background-color: var(--panel-deep);
+            border-color: var(--bg-2);
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+            50% { transform: translate3d(-4px, 0, 0); }
+        }
+
+        /* ============ BUTTONS ============ */
+        button {
+            padding: 14px 28px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            background: linear-gradient(to right, var(--accent), var(--accent-deep));
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.3s ease, opacity 0.2s ease;
+            margin: 4px;
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+        button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .ghost-button {
+            background: transparent !important;
+            border: 1px solid var(--accent-deep);
+            color: var(--text-mute);
+            box-shadow: none;
+            font-size: 0.95em;
+            padding: 10px 18px;
+        }
+        .ghost-button:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--text);
+            background: rgba(52, 152, 219, 0.1) !important;
+        }
+        .speed-buttons {
+            margin-top: 15px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .speed-buttons .speed-label {
+            font-size: 0.85em;
+            color: var(--text-dim);
+            font-family: 'Roboto Mono', monospace;
+            margin-right: 4px;
+        }
+        .speed-buttons button {
+            background: linear-gradient(to right, var(--text-dim), #95a5a6);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-size: 0.9em;
+            padding: 8px 16px;
+        }
+        .speed-buttons button.active {
+            background: linear-gradient(to right, var(--accent), var(--accent-deep));
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* ============ OVERLAYS ============ */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            text-align: center;
+            border-radius: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .overlay-content {
+            background-color: var(--panel);
+            border-radius: 25px;
+            padding: 40px;
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.8);
+            transform: scale(0.9);
+            border: 2px solid var(--accent);
+            max-width: 720px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .overlay.visible .overlay-content {
+            animation: popIn 0.5s forwards cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .overlay h2 {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 2.6em;
+            margin: 0 0 20px;
+            color: var(--accent);
+            text-shadow: 0 0 20px rgba(52, 152, 219, 0.8);
+            letter-spacing: 3px;
+        }
+        .overlay h2.win { color: var(--good); text-shadow: 0 0 20px rgba(46, 204, 113, 0.7); }
+        .overlay h2.lose { color: var(--bad); text-shadow: 0 0 20px rgba(231, 76, 60, 0.7); }
+
+        .overlay p {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            color: var(--text-mute);
+            line-height: 1.5;
+        }
+
+        #wordInputArea {
+            width: 90%;
+            height: 150px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            border: 2px solid var(--accent-deep);
+            background-color: var(--panel-deep);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 1em;
+            resize: vertical;
+            outline: none;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            box-sizing: border-box;
+        }
+        #wordInputArea:focus {
+            border-color: var(--accent);
+            box-shadow: inset 0 0 15px rgba(52, 152, 219, 0.4);
+        }
+
+        /* ============ RECAP / REVIEW SCREEN ============ */
+        .recap-content {
+            max-width: 820px !important;
+            text-align: left;
+        }
+        .recap-content h2 {
+            text-align: center;
+        }
+
+        .recap-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        .stat-card {
+            background-color: var(--panel-deep);
+            border: 1px solid var(--accent-deep);
+            border-radius: 12px;
+            padding: 14px 10px;
+            text-align: center;
+        }
+        .stat-card .stat-label {
+            font-size: 0.7em;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-family: 'Roboto Mono', monospace;
+            margin-bottom: 6px;
+        }
+        .stat-card .stat-value {
+            font-size: 1.7em;
+            font-weight: bold;
+            font-family: 'Roboto Mono', monospace;
+            color: var(--accent);
+        }
+        .stat-card.good .stat-value { color: var(--good); }
+        .stat-card.bad .stat-value { color: var(--bad); }
+        .stat-card.warn .stat-value { color: var(--warn); }
+
+        .recap-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+        .recap-column {
+            background-color: var(--panel-deep);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--bg-2);
+            min-height: 100px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+        .recap-column.mastered { border-color: var(--good); }
+        .recap-column.review { border-color: var(--bad); }
+
+        .recap-column h3 {
+            margin: 0 0 12px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1em;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .recap-column.mastered h3 { color: var(--good); }
+        .recap-column.review h3 { color: var(--bad); }
+        .recap-column h3 .count {
+            background: rgba(255,255,255,0.08);
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 0.85em;
+        }
+
+        .word-list { list-style: none; padding: 0; margin: 0; }
+        .word-item {
+            background-color: rgba(0,0,0,0.25);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .word-item .keyword {
+            font-weight: bold;
+            font-family: 'Roboto Mono', monospace;
+            color: var(--text);
+            font-size: 1.1em;
+        }
+        .word-item.mastered .keyword { color: var(--good); }
+        .word-item.review .keyword { color: var(--bad); }
+        .word-item .sentence {
+            color: var(--text-mute);
+            font-size: 0.9em;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        .word-item .word-actions {
+            margin-top: 8px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .mini-button {
+            font-size: 0.7em !important;
+            padding: 5px 10px !important;
+            margin: 0 !important;
+            border-radius: 6px !important;
+            text-transform: none !important;
+            letter-spacing: 0.5px !important;
+            background: rgba(52, 152, 219, 0.2) !important;
+            border: 1px solid var(--accent-deep);
+            box-shadow: none !important;
+            color: var(--text) !important;
+        }
+        .mini-button:hover:not(:disabled) {
+            background: rgba(52, 152, 219, 0.4) !important;
+            transform: none !important;
+        }
+        .empty-state {
+            color: var(--text-dim);
+            text-align: center;
+            font-style: italic;
+            padding: 20px;
+            font-size: 0.9em;
+        }
+        .examples-box {
+            margin-top: 8px;
+            padding: 8px 10px;
+            background: rgba(46, 204, 113, 0.1);
+            border-left: 3px solid var(--good);
+            border-radius: 4px;
+            font-size: 0.85em;
+            color: var(--text-mute);
+        }
+        .examples-box ul { margin: 4px 0 0; padding-left: 20px; }
+        .examples-box li { margin-bottom: 4px; }
+        .examples-box.error { background: rgba(231, 76, 60, 0.1); border-left-color: var(--bad); }
+        .examples-loading { color: var(--text-dim); font-style: italic; }
+
+        .recap-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* ============ PAUSE OVERLAY STATS ============ */
+        .pause-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 20px 0 30px;
+            font-family: 'Roboto Mono', monospace;
+        }
+        .pause-stats .stat-card { padding: 10px 6px; }
+        .pause-stats .stat-value { font-size: 1.3em; }
+
+        /* ============ MESSAGE / FEEDBACK ============ */
+        #messageBox {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 0, 0, 0.95);
+            color: var(--text);
+            padding: 14px 22px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.7);
+            z-index: 200;
+            display: none;
+            font-size: 1.05em;
+            text-align: center;
+            border: 1px solid var(--accent);
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .feedback-text {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5em;
+            font-weight: bold;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.7);
+            opacity: 0;
+            animation: fadeOutUp 0.9s forwards;
+            pointer-events: none;
+            font-family: 'Roboto Mono', monospace;
+            z-index: 50;
+            white-space: nowrap;
+        }
+        .feedback-text.correct { color: var(--good); }
+        .feedback-text.incorrect { color: var(--bad); }
+        .feedback-text.streak {
+            color: var(--warn);
+            font-size: 1.5em;
+            top: calc(50% + 60px);
+        }
+        @keyframes fadeOutUp {
+            0% { opacity: 0; transform: translate(-50%, -30%); }
+            20% { opacity: 1; transform: translate(-50%, -50%); }
+            100% { opacity: 0; transform: translate(-50%, -90%); }
+        }
+
+        /* ============ RESPONSIVE ============ */
+        @media (max-width: 768px) {
+            h1 { font-size: 2em; }
+            canvas { height: 420px; }
+            #wordInput { font-size: 1.3em; padding: 14px 18px; }
+            button { font-size: 1em; padding: 12px 20px; }
+            .overlay h2 { font-size: 2em; }
+            .overlay p { font-size: 1em; }
+            .feedback-text { font-size: 2em; }
+            .recap-stats { grid-template-columns: repeat(2, 1fr); }
+            .recap-columns { grid-template-columns: 1fr; }
+            .game-info { font-size: 1em; }
+            .pause-stats { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .game-container { padding: 20px; }
+            h1 { font-size: 1.6em; }
+            canvas { height: 350px; }
+            #wordInput { font-size: 1.1em; padding: 12px 15px; }
+            .overlay-content { padding: 25px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>GRAVITY TYPER</h1>
+
+        <div class="game-info">
+            <div class="score-display">
+                <span class="label">SCORE</span>
+                <span class="value" id="scoreValue">0</span>
+            </div>
+            <div class="speed-indicator">
+                <span>SPEED</span>
+                <span class="value" id="speedValue">1.00×</span>
+            </div>
+            <div class="lives-display-container" id="livesDisplay"></div>
+            <div class="progress-bar-container">
+                <div id="progressBar" class="progress-bar"></div>
+                <div class="progress-bar-text" id="progressBarText">0 / 0</div>
+            </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+
+        <div class="game-controls">
+            <input type="text" id="wordInput" placeholder="Type the Chinese translation here..." autocomplete="off" autocorrect="off" spellcheck="false">
+            <div class="control-row">
+                <button id="replayAudioButton" class="ghost-button" style="display:none;">🔊 Replay</button>
+                <button id="hintButton" class="ghost-button" style="display:none;">💡 Hint</button>
+                <button id="skipButton" class="ghost-button" style="display:none;">⏭ Skip</button>
+                <button id="pauseButton" class="ghost-button" style="display:none;">⏸ Pause</button>
+            </div>
+            <div class="speed-buttons">
+                <span class="speed-label">DIFFICULTY:</span>
+                <button data-speed="easy">Easy</button>
+                <button data-speed="medium" class="active">Medium</button>
+                <button data-speed="hard">Hard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETUP / START OVERLAY -->
+    <div id="gameOverlay" class="overlay visible">
+        <div class="overlay-content">
+            <h2 id="overlayTitle">GRAVITY TYPER</h2>
+            <p id="overlayMessage">Enter vocabulary in the format:<br><code>English word: Chinese translation</code></p>
+            <textarea id="wordInputArea" placeholder="e.g.,
+academic: 学术的
+action: 行动
+adult: 成年人"></textarea>
+            <div class="control-row">
+                <button id="loadWordsButton">Load Words</button>
+                <button id="overlayStartGameButton" style="display:none;">Start Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="pauseOverlay" class="overlay">
+        <div class="overlay-content">
+            <h2>Paused</h2>
+            <p>Take a breath. Resume when ready.</p>
+            <div class="pause-stats">
+                <div class="stat-card"><div class="stat-label">Score</div><div class="stat-value" id="pauseScore">0</div></div>
+                <div class="stat-card good"><div class="stat-label">Streak</div><div class="stat-value" id="pauseStreak">0</div></div>
+                <div class="stat-card"><div class="stat-label">Progress</div><div class="stat-value" id="pauseProgress">0%</div></div>
+            </div>
+            <button id="resumeButton">Resume</button>
+        </div>
+    </div>
+
+    <!-- RECAP / REVIEW OVERLAY (the centerpiece) -->
+    <div id="recapOverlay" class="overlay">
+        <div class="overlay-content recap-content">
+            <h2 id="recapTitle">Round Complete</h2>
+            <div class="recap-stats">
+                <div class="stat-card"><div class="stat-label">Score</div><div class="stat-value" id="recapScore">0</div></div>
+                <div class="stat-card good"><div class="stat-label">Accuracy</div><div class="stat-value" id="recapAccuracy">0%</div></div>
+                <div class="stat-card warn"><div class="stat-label">Best Streak</div><div class="stat-value" id="recapStreak">0</div></div>
+                <div class="stat-card"><div class="stat-label">Words</div><div class="stat-value" id="recapWords">0</div></div>
+            </div>
+
+            <div class="recap-columns">
+                <div class="recap-column mastered">
+                    <h3>✓ Mastered <span class="count" id="masteredCount">0</span></h3>
+                    <ul class="word-list" id="masteredList"></ul>
+                </div>
+                <div class="recap-column review">
+                    <h3>↻ Review <span class="count" id="reviewCount">0</span></h3>
+                    <ul class="word-list" id="reviewList"></ul>
+                </div>
+            </div>
+
+            <div class="recap-actions">
+                <button id="practiceMissedButton">Practice Missed Words</button>
+                <button id="recapPlayAgainButton" class="ghost-button">Play Again</button>
+                <button id="recapNewGameButton" class="ghost-button">New Words</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="messageBox"></div>
+
+    <script>
+    // ====================================================================
+    // CONFIG & STATE
+    // ====================================================================
+    const DEFAULT_SENTENCES = [
+        "academic: 学术的",
+        "action: 行动",
+        "adult: 成年人",
+        "advertisement: 广告",
+        "agriculture: 农业",
+        "airport: 机场",
+        "alarm: 闹钟",
+        "animal: 动物",
+        "apartment: 公寓",
+        "back: 背部",
+        "bacteria: 细菌",
+        "balance: 平衡",
+        "balcony: 阳台",
+        "band: 乐队",
+        "bank: 银行",
+        "basement: 地下室",
+        "beach: 海滩",
+        "behaviour: 行为",
+        "bicycle: 自行车",
+        "bike: 自行车",
+        "bird: 鸟",
+        "boat: 船",
+        "bone: 骨头",
+        "book: 书",
+        "booklet: 小册子",
+        "breakfast: 早餐",
+        "brick: 砖",
+        "bridge: 桥",
+        "building: 建筑物",
+        "bus: 公共汽车",
+        "business: 生意",
+        "cafe: 咖啡馆",
+        "cake: 蛋糕",
+        "camel: 骆驼",
+        "camera: 相机",
+        "car: 汽车",
+        "cash: 现金",
+        "castle: 城堡",
+        "cave: 洞穴",
+        "certificate: 证书",
+        "chemicals: 化学物质",
+        "children: 儿童",
+        "chocolate: 巧克力",
+        "cinema: 电影院",
+        "city: 城市",
+        "clay: 黏土",
+        "clean: 干净的",
+        "cleaning: 清洁",
+        "climate: 气候",
+        "club: 俱乐部"
+    ];
+
+    const INITIAL_LIVES = 5;
+    const SPEED_PRESETS = { easy: 0.44, medium: 0.62, hard: 0.88 };
+    const WORD_SPAWN_INTERVAL = 800;
+    const CORRECT_ANIMATION_DURATION = 300;
+    const RE_QUEUE_MIN_DELAY = 3; // Spaced repetition: missed words re-appear 3-6 challenges later
+    const RE_QUEUE_MAX_DELAY = 6;
+
+    let baseSpeedSetting = 'medium';
+    let baseSpeed = SPEED_PRESETS.medium;
+    let currentGlobalSpeed = SPEED_PRESETS.medium;
+
+    // DOM refs
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wordInput = document.getElementById('wordInput');
+    const livesDisplayContainer = document.getElementById('livesDisplay');
+    const progressBar = document.getElementById('progressBar');
+    const progressBarText = document.getElementById('progressBarText');
+    const scoreValue = document.getElementById('scoreValue');
+    const speedValue = document.getElementById('speedValue');
+    const replayAudioButton = document.getElementById('replayAudioButton');
+    const skipButton = document.getElementById('skipButton');
+    const hintButton = document.getElementById('hintButton');
+    const pauseButton = document.getElementById('pauseButton');
+    const gameOverlay = document.getElementById('gameOverlay');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const recapOverlay = document.getElementById('recapOverlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayMessage = document.getElementById('overlayMessage');
+    const wordInputArea = document.getElementById('wordInputArea');
+    const loadWordsButton = document.getElementById('loadWordsButton');
+    const overlayStartGameButton = document.getElementById('overlayStartGameButton');
+    const messageBox = document.getElementById('messageBox');
+    const resumeButton = document.getElementById('resumeButton');
+    const speedButtonsContainer = document.querySelector('.speed-buttons');
+    const canvasWrap = document.getElementById('canvasWrap');
+
+    // Game state
+    let currentChallenge = null;
+    let score = 0;
+    let lives = INITIAL_LIVES;
+    let gameRunning = false;
+    let isPaused = false;
+    let animationFrameId = null;
+    let sentencesToTest = []; // vocabulary pairs kept under the original variable name
+    let remainingChallenges = [];
+    let challengeSpawnTimeout = null;
+    let messageBoxTimeout = null;
+    let correctAnimationStartTime = 0;
+    let currentStreak = 0;
+    let longestStreak = 0;
+    let lastFrameTime = 0;
+    let hintUsedForCurrent = false;
+
+    // Stats for recap (the centerpiece data)
+    let masteredWords = [];   // {fullSentence: English word, keyword: English answer, chineseTranslation: Chinese prompt}
+    let reviewWords = [];     // {fullSentence: English word, keyword: English answer, chineseTranslation: Chinese prompt, attempts}
+    let totalAttempts = 0;
+    let totalCorrect = 0;
+
+    // ====================================================================
+    // AUDIO
+    // ====================================================================
+    let britishVoice = null;
+    const synth = window.speechSynthesis;
+
+    function findBritishVoice() {
+        if (!synth) return;
+        const voices = synth.getVoices();
+        britishVoice = voices.find(v => v.lang === 'en-GB' && (v.name.includes('Google') || v.name.includes('UK')))
+                    || voices.find(v => v.lang === 'en-GB')
+                    || voices.find(v => v.lang.startsWith('en'));
+    }
+    if (synth) {
+        synth.onvoiceschanged = findBritishVoice;
+        findBritishVoice();
+    }
+
+    const correctSynth = new Tone.Synth({
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.01, decay: 0.15, sustain: 0.05, release: 0.2 }
+    }).toDestination();
+    const incorrectSynth = new Tone.Synth({
+        oscillator: { type: "triangle" },
+        envelope: { attack: 0.03, decay: 0.18, sustain: 0.0, release: 0.18 }
+    }).toDestination();
+    const missSynth = new Tone.Synth({
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.04, decay: 0.22, sustain: 0.0, release: 0.25 }
+    }).toDestination();
+    const gameOverSynth = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: "sine" },
+        envelope: { attack: 0.05, decay: 0.45, sustain: 0.05, release: 0.8 }
+    }).toDestination();
+
+    // Softer feedback tones: lower volume, rounder waveforms, and less jarring pitches.
+    incorrectSynth.volume.value = -16;
+    missSynth.volume.value = -14;
+    gameOverSynth.volume.value = -8;
+
+    function playCorrectSound() {
+        correctSynth.triggerAttackRelease("E5", "8n");
+        correctSynth.triggerAttackRelease("G5", "8n", "+0.05");
+    }
+    function playIncorrectSound() { incorrectSynth.triggerAttackRelease("A3", "16n"); }
+    function playMissSound() { missSynth.triggerAttackRelease("D4", "8n"); }
+    function playGameOverSound() {
+        gameOverSynth.triggerAttackRelease(["C4", "E4", "G4"], "2n");
+    }
+
+    function speakSentence(sentence, onEndCallback = null) {
+        if (!('speechSynthesis' in window)) {
+            if (onEndCallback) setTimeout(onEndCallback, 200);
+            return;
+        }
+        synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(sentence);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        if (britishVoice) {
+            utterance.voice = britishVoice;
+            utterance.lang = britishVoice.lang;
+        }
+        if (onEndCallback) utterance.onend = onEndCallback;
+        synth.speak(utterance);
+    }
+
+    // ====================================================================
+    // UI HELPERS
+    // ====================================================================
+    function showMessageBox(message, duration = 1800) {
+        if (messageBoxTimeout) clearTimeout(messageBoxTimeout);
+        messageBox.textContent = message;
+        messageBox.style.display = 'block';
+        messageBoxTimeout = setTimeout(() => {
+            messageBox.style.display = 'none';
+            messageBoxTimeout = null;
+        }, duration);
+    }
+
+    function showFeedbackText(text, type, isStreak = false) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        div.classList.add('feedback-text', type);
+        if (isStreak) div.classList.add('streak');
+        canvasWrap.appendChild(div); // FIX: anchored to canvas wrapper
+        div.addEventListener('animationend', () => div.remove(), { once: true });
+    }
+
+    function updateScoreDisplay() {
+        scoreValue.textContent = score;
+    }
+
+    function updateSpeedDisplay() {
+        const ratio = currentGlobalSpeed / baseSpeed;
+        speedValue.textContent = ratio.toFixed(2) + '×';
+        speedValue.style.color = ratio > 1.05 ? 'var(--bad)'
+                               : ratio < 0.95 ? 'var(--good)'
+                               : 'var(--warn)';
+    }
+
+    function updateProgressBar() {
+        const total = sentencesToTest.length;
+        const done = totalCorrect; // FIX: only correct answers advance progress
+        const pct = total === 0 ? 0 : (done / total) * 100;
+        progressBar.style.width = pct + '%';
+        progressBarText.textContent = `${done} / ${total}`;
+    }
+
+    // Build hearts ONCE then toggle classes (FIX: don't rebuild DOM each time)
+    function buildLivesDisplay() {
+        livesDisplayContainer.innerHTML = '';
+        const label = document.createElement('span');
+        label.className = 'lives-label';
+        label.textContent = 'LIVES';
+        livesDisplayContainer.appendChild(label);
+        for (let i = 0; i < INITIAL_LIVES; i++) {
+            const heartSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            heartSvg.setAttribute("viewBox", "0 0 24 24");
+            heartSvg.classList.add("heart-icon");
+            heartSvg.dataset.heartIndex = i;
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z");
+            heartSvg.appendChild(path);
+            livesDisplayContainer.appendChild(heartSvg);
+        }
+    }
+
+    function updateLivesDisplay() {
+        const hearts = livesDisplayContainer.querySelectorAll('.heart-icon');
+        hearts.forEach((h, i) => {
+            h.classList.toggle('lost', i >= lives);
+        });
+    }
+
+    function setInputState(state) {
+        // state: 'waiting' | 'active' | 'disabled'
+        wordInput.classList.remove('waiting', 'correct', 'incorrect');
+        if (state === 'waiting') {
+            wordInput.classList.add('waiting');
+            wordInput.placeholder = '🎧 Listen...';
+            wordInput.disabled = false; // still allow typing, just visually muted
+        } else if (state === 'active') {
+            wordInput.placeholder = 'Type the English word...';
+            wordInput.disabled = false;
+        } else if (state === 'disabled') {
+            wordInput.disabled = true;
+            wordInput.placeholder = '';
+        }
+    }
+
+    function showOverlay(el) {
+        el.classList.add('visible');
+    }
+    function hideOverlay(el) {
+        el.classList.remove('visible');
+    }
+    function hideAllOverlays() {
+        hideOverlay(gameOverlay);
+        hideOverlay(pauseOverlay);
+        hideOverlay(recapOverlay);
+    }
+
+    // ====================================================================
+    // VOCABULARY PROCESSING
+    // ====================================================================
+    function parseVocabularyLine(line) {
+        // Accept either an English colon or a Chinese full-width colon.
+        const match = line.match(/^(.+?)\s*[:：]\s*(.+)$/);
+        if (!match) return null;
+
+        const englishWord = match[1].trim();
+        const chineseTranslation = match[2].trim();
+        if (!englishWord || !chineseTranslation) return null;
+
+        return {
+            fullSentence: englishWord,          // kept for compatibility with the original game state
+            keyword: englishWord,               // the answer the student must type
+            chineseTranslation: chineseTranslation,
+            blankedSentence: chineseTranslation // the falling prompt shown on the canvas
+        };
+    }
+
+    function normalizeAnswer(value) {
+        return String(value)
+            .trim()
+            .replace(/\s+/g, ' ')
+            .toLowerCase();
+    }
+
+    // ====================================================================
+    // SETUP & LIFECYCLE
+    // ====================================================================
+    function resizeCanvas() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+        drawGame();
+    }
+
+    function showSetupScreen() {
+        gameRunning = false;
+        hideAllOverlays();
+        showOverlay(gameOverlay);
+        overlayTitle.textContent = "GRAVITY TYPER";
+        overlayMessage.innerHTML = "Enter vocabulary in the format:<br><code>English word: Chinese translation</code>";
+        wordInputArea.style.display = 'block';
+        loadWordsButton.style.display = 'inline-block';
+        loadWordsButton.textContent = "Load Words";
+        overlayStartGameButton.style.display = 'none';
+    }
+
+    function resetGameState() {
+        currentChallenge = null;
+        score = 0;
+        lives = INITIAL_LIVES;
+        gameRunning = false;
+        isPaused = false;
+        currentStreak = 0;
+        longestStreak = 0;
+        totalAttempts = 0;
+        totalCorrect = 0;
+        masteredWords = [];
+        reviewWords = [];
+        currentGlobalSpeed = baseSpeed;
+        hintUsedForCurrent = false;
+        // remainingChallenges deep-cloned so re-queuing doesn't mutate the source
+        remainingChallenges = sentencesToTest.map(s => ({ ...s }));
+
+        updateLivesDisplay();
+        updateScoreDisplay();
+        updateSpeedDisplay();
+        updateProgressBar();
+        wordInput.value = '';
+        wordInput.classList.remove('correct', 'incorrect', 'waiting');
+        setInputState('disabled');
+
+        if (challengeSpawnTimeout) clearTimeout(challengeSpawnTimeout);
+        if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+        [skipButton, replayAudioButton, pauseButton, hintButton].forEach(b => b.style.display = 'none');
+
+        drawGame();
+    }
+
+    async function startGame(missedOnly = false) {
+        await Tone.start();
+        if (missedOnly && reviewWords.length > 0) {
+            sentencesToTest = reviewWords.map(w => ({
+                fullSentence: w.fullSentence,
+                keyword: w.keyword,
+                chineseTranslation: w.chineseTranslation,
+                blankedSentence: w.chineseTranslation
+            }));
+        }
+        resetGameState();
+        gameRunning = true;
+        setInputState('active');
+        wordInput.focus();
+        hideAllOverlays();
+        [skipButton, replayAudioButton, pauseButton, hintButton].forEach(b => b.style.display = 'inline-block');
+
+        lastFrameTime = performance.now();
+        animationFrameId = requestAnimationFrame(animate);
+        spawnNewChallenge();
+    }
+
+    function pauseGame() {
+        if (!gameRunning || isPaused) return;
+        isPaused = true;
+        if (synth) try { synth.pause(); } catch(e) {}
+        document.getElementById('pauseScore').textContent = score;
+        document.getElementById('pauseStreak').textContent = currentStreak;
+        const total = sentencesToTest.length;
+        const pct = total === 0 ? 0 : Math.round((totalCorrect / total) * 100);
+        document.getElementById('pauseProgress').textContent = pct + '%';
+        showOverlay(pauseOverlay);
+    }
+
+    function resumeGame() {
+        if (!gameRunning || !isPaused) return;
+        isPaused = false;
+        if (synth) try { synth.resume(); } catch(e) {}
+        hideOverlay(pauseOverlay);
+        lastFrameTime = performance.now();
+        wordInput.focus();
+    }
+
+    function endGame() {
+        gameRunning = false;
+        setInputState('disabled');
+        [skipButton, replayAudioButton, pauseButton, hintButton].forEach(b => b.style.display = 'none');
+
+        if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null; }
+        if (challengeSpawnTimeout) clearTimeout(challengeSpawnTimeout);
+        if (synth) synth.cancel();
+
+        playGameOverSound();
+        showRecap();
+    }
+
+    // ====================================================================
+    // SPAWNING & CHALLENGE LIFECYCLE
+    // ====================================================================
+    function spawnNewChallenge() {
+        clearTimeout(challengeSpawnTimeout);
+        if (remainingChallenges.length === 0) { endGame(); return; }
+
+        // Pop from front for spaced-repetition order (but shuffle initial order in startGame? — keep random)
+        const randomIndex = Math.floor(Math.random() * Math.min(3, remainingChallenges.length));
+        const challengeData = remainingChallenges.splice(randomIndex, 1)[0];
+        hintUsedForCurrent = false;
+
+        ctx.font = 'bold 20px Inter';
+        const textWidth = ctx.measureText(challengeData.blankedSentence).width;
+        const padding = 15;
+        const rectWidth = textWidth + padding * 2;
+        const minX = rectWidth / 2 + 10;
+        const maxX = canvas.width - rectWidth / 2 - 10;
+        const x = Math.max(minX, Math.min(maxX, Math.random() * canvas.width));
+
+        currentChallenge = {
+            fullSentence: challengeData.fullSentence,
+            keyword: challengeData.keyword,
+            chineseTranslation: challengeData.chineseTranslation,
+            blankedSentence: challengeData.blankedSentence,
+            displayedSentence: challengeData.blankedSentence, // can be changed by hint
+            x: x,
+            y: -50,
+            speed: currentGlobalSpeed,
+            alpha: 1,
+            scale: 1,
+            isMatched: false,
+            isFalling: false,
+            attempts: challengeData.attempts || 0
+        };
+
+        setInputState('waiting');
+        speakSentence(currentChallenge.fullSentence, () => {
+            if (currentChallenge && !currentChallenge.isMatched) {
+                currentChallenge.y = 50;
+                currentChallenge.isFalling = true;
+                setInputState('active');
+                wordInput.focus();
+            }
+        });
+
+        wordInput.value = '';
+        wordInput.classList.remove('correct', 'incorrect');
+    }
+
+    function handleCorrectChallenge() {
+        score += currentChallenge.keyword.length * (hintUsedForCurrent ? 1 : 2);
+        currentStreak++;
+        if (currentStreak > longestStreak) longestStreak = currentStreak;
+        totalAttempts++;
+        totalCorrect++;
+
+        playCorrectSound();
+        updateScoreDisplay();
+        updateProgressBar();
+
+        showFeedbackText('Correct!', 'correct');
+        if (currentStreak >= 2) showFeedbackText(`${currentStreak}× STREAK`, 'correct', true);
+
+        // Speed scaling (only after 3+ streak so early game doesn't punish)
+        if (currentStreak >= 3 && currentGlobalSpeed < SPEED_PRESETS.hard * 1.3) {
+            currentGlobalSpeed = Math.min(SPEED_PRESETS.hard * 1.3, currentGlobalSpeed * 1.05);
+            updateSpeedDisplay();
+        }
+
+        // Record mastery (only first-attempt correct counts as mastered; otherwise it's still "review")
+        if ((currentChallenge.attempts || 0) === 0) {
+            masteredWords.push({
+                fullSentence: currentChallenge.fullSentence,
+                keyword: currentChallenge.keyword,
+                chineseTranslation: currentChallenge.chineseTranslation
+            });
+        }
+
+        currentChallenge.isMatched = true;
+        correctAnimationStartTime = performance.now();
+        wordInput.value = '';
+        wordInput.classList.remove('correct', 'incorrect');
+    }
+
+    function handleMissedChallenge(reason = 'miss') {
+        // reason: 'miss' (hit ground), 'skip' (user skipped)
+        totalAttempts++;
+        playMissSound();
+        showFeedbackText(reason === 'skip' ? 'Skipped' : 'Missed', 'incorrect');
+        showMessageBox(`The English word was: ${currentChallenge.keyword}`, 1800);
+
+        // Add to review list (dedupe by keyword)
+        const existing = reviewWords.find(w => normalizeAnswer(w.fullSentence) === normalizeAnswer(currentChallenge.fullSentence));
+        if (!existing) {
+            reviewWords.push({
+                fullSentence: currentChallenge.fullSentence,
+                keyword: currentChallenge.keyword,
+                chineseTranslation: currentChallenge.chineseTranslation,
+                attempts: 1
+            });
+        } else {
+            existing.attempts++;
+        }
+
+        // Skip costs only streak (no life lost); Miss costs a life
+        if (reason === 'miss') {
+            lives--;
+            updateLivesDisplay();
+        }
+
+        currentStreak = 0;
+        if (currentGlobalSpeed > baseSpeed * 0.7) {
+            currentGlobalSpeed = Math.max(baseSpeed * 0.7, currentGlobalSpeed * 0.92);
+            updateSpeedDisplay();
+        }
+
+        // SPACED REPETITION: re-queue the missed/skipped word for another try later
+        const attemptCount = (currentChallenge.attempts || 0) + 1;
+        if (attemptCount < 3) { // cap re-queue to avoid infinite loops
+            const insertDelay = RE_QUEUE_MIN_DELAY + Math.floor(Math.random() * (RE_QUEUE_MAX_DELAY - RE_QUEUE_MIN_DELAY));
+            const insertAt = Math.min(remainingChallenges.length, insertDelay);
+            remainingChallenges.splice(insertAt, 0, {
+                fullSentence: currentChallenge.fullSentence,
+                keyword: currentChallenge.keyword,
+                chineseTranslation: currentChallenge.chineseTranslation,
+                blankedSentence: currentChallenge.blankedSentence,
+                attempts: attemptCount
+            });
+        }
+
+        currentChallenge = null;
+        updateProgressBar();
+
+        if (lives <= 0) {
+            endGame();
+        } else {
+            wordInput.value = '';
+            challengeSpawnTimeout = setTimeout(spawnNewChallenge, WORD_SPAWN_INTERVAL);
+        }
+    }
+
+    function useHint() {
+        if (!currentChallenge || currentChallenge.isMatched || hintUsedForCurrent) return;
+        hintUsedForCurrent = true;
+        currentStreak = 0;
+
+        const answer = currentChallenge.keyword.trim();
+        const firstChar = answer.charAt(0);
+        const remainingBlanks = '_'.repeat(Math.max(answer.length - 1, 1)).split('').join(' ');
+        const revealed = `${firstChar} ${remainingBlanks}`.trim();
+
+        currentChallenge.displayedSentence = `${currentChallenge.blankedSentence} → ${revealed}`;
+        showFeedbackText(`Hint: ${firstChar}…`, 'incorrect');
+    }
+
+    // ====================================================================
+    // RENDER
+    // ====================================================================
+    function drawGame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // ground bar
+        ctx.fillStyle = 'rgba(44, 62, 80, 0.8)';
+        ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
+
+        if (!currentChallenge || !currentChallenge.isFalling) return;
+
+        let currentFontSize = 22;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const textToDraw = currentChallenge.displayedSentence;
+        const padding = 15;
+        const maxRectWidth = canvas.width - (padding * 4);
+
+        while (currentFontSize >= 10) {
+            ctx.font = `bold ${currentFontSize}px Inter`;
+            const w = ctx.measureText(textToDraw).width;
+            if (w + padding * 2 <= maxRectWidth) break;
+            currentFontSize--;
+        }
+
+        const textWidth = ctx.measureText(textToDraw).width;
+        const rectWidth = textWidth + padding * 2;
+        const rectHeight = 44;
+        const borderRadius = 10;
+
+        ctx.save();
+        ctx.translate(currentChallenge.x, currentChallenge.y);
+        ctx.scale(currentChallenge.scale, currentChallenge.scale);
+        ctx.translate(-currentChallenge.x, -currentChallenge.y);
+
+        const rectX = currentChallenge.x - rectWidth / 2;
+        const rectY = currentChallenge.y - rectHeight / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(rectX + borderRadius, rectY);
+        ctx.lineTo(rectX + rectWidth - borderRadius, rectY);
+        ctx.quadraticCurveTo(rectX + rectWidth, rectY, rectX + rectWidth, rectY + borderRadius);
+        ctx.lineTo(rectX + rectWidth, rectY + rectHeight - borderRadius);
+        ctx.quadraticCurveTo(rectX + rectWidth, rectY + rectHeight, rectX + rectWidth - borderRadius, rectY + rectHeight);
+        ctx.lineTo(rectX + borderRadius, rectY + rectHeight);
+        ctx.quadraticCurveTo(rectX, rectY + rectHeight, rectX, rectY + rectHeight - borderRadius);
+        ctx.lineTo(rectX, rectY + borderRadius);
+        ctx.quadraticCurveTo(rectX, rectY, rectX + borderRadius, rectY);
+        ctx.closePath();
+
+        // tint based on attempts (re-queued = warning color)
+        const tint = currentChallenge.attempts > 0 ? [243, 156, 18] : [149, 165, 166];
+        ctx.fillStyle = `rgba(${tint[0]}, ${tint[1]}, ${tint[2]}, ${currentChallenge.alpha * 0.9})`;
+        ctx.strokeStyle = `rgba(236, 240, 241, ${currentChallenge.alpha})`;
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${currentChallenge.alpha})`;
+        ctx.fillText(textToDraw, currentChallenge.x, currentChallenge.y);
+        ctx.restore();
+    }
+
+    function animate(currentTime) {
+        if (!gameRunning && (!currentChallenge || !currentChallenge.isMatched)) {
+            animationFrameId = null;
+            return;
+        }
+        if (!isPaused) {
+            const deltaTime = Math.min(currentTime - lastFrameTime, 100); // cap delta
+            lastFrameTime = currentTime;
+            updateGame(deltaTime);
+            drawGame();
+        } else {
+            lastFrameTime = currentTime;
+        }
+        animationFrameId = requestAnimationFrame(animate);
+    }
+
+    function updateGame(deltaTime) {
+        if (!currentChallenge) return;
+        if (currentChallenge.isMatched) {
+            const elapsed = performance.now() - correctAnimationStartTime;
+            const progress = elapsed / CORRECT_ANIMATION_DURATION;
+            if (progress >= 1) {
+                currentChallenge = null;
+                if (gameRunning) {
+                    challengeSpawnTimeout = setTimeout(spawnNewChallenge, WORD_SPAWN_INTERVAL);
+                }
+                return;
+            }
+            const eased = 1 - Math.pow(1 - progress, 3);
+            currentChallenge.alpha = 1 - eased;
+            currentChallenge.scale = 1 - eased * 0.5;
+            return;
+        }
+        if (currentChallenge.isFalling) {
+            currentChallenge.y += currentChallenge.speed * (deltaTime / 16);
+        }
+        if (currentChallenge.y + 20 >= canvas.height - 30) {
+            handleMissedChallenge('miss');
+        }
+    }
+
+    // ====================================================================
+    // RECAP SCREEN — THE CENTERPIECE
+    // ====================================================================
+    function showRecap() {
+        const titleEl = document.getElementById('recapTitle');
+        if (lives <= 0) {
+            titleEl.textContent = 'Game Over';
+            titleEl.className = 'lose';
+        } else {
+            titleEl.textContent = 'Round Complete!';
+            titleEl.className = 'win';
+        }
+
+        document.getElementById('recapScore').textContent = score;
+        const accuracy = totalAttempts === 0 ? 0 : Math.round((totalCorrect / totalAttempts) * 100);
+        document.getElementById('recapAccuracy').textContent = accuracy + '%';
+        document.getElementById('recapStreak').textContent = longestStreak;
+        document.getElementById('recapWords').textContent = `${totalCorrect}/${sentencesToTest.length}`;
+
+        // Populate mastered list
+        const masteredList = document.getElementById('masteredList');
+        masteredList.innerHTML = '';
+        document.getElementById('masteredCount').textContent = masteredWords.length;
+        if (masteredWords.length === 0) {
+            masteredList.innerHTML = '<div class="empty-state">No words mastered this round. Keep going!</div>';
+        } else {
+            masteredWords.forEach(w => masteredList.appendChild(renderWordItem(w, 'mastered')));
+        }
+
+        // Populate review list — the highest-value section
+        const reviewList = document.getElementById('reviewList');
+        reviewList.innerHTML = '';
+        document.getElementById('reviewCount').textContent = reviewWords.length;
+        if (reviewWords.length === 0) {
+            reviewList.innerHTML = '<div class="empty-state">Perfect run — nothing to review! 🎯</div>';
+            document.getElementById('practiceMissedButton').style.display = 'none';
+        } else {
+            reviewWords.forEach(w => reviewList.appendChild(renderWordItem(w, 'review')));
+            document.getElementById('practiceMissedButton').style.display = 'inline-block';
+        }
+
+        showOverlay(recapOverlay);
+    }
+
+    function renderWordItem(wordData, type) {
+        const li = document.createElement('li');
+        li.className = 'word-item ' + type;
+
+        const keywordSpan = document.createElement('span');
+        keywordSpan.className = 'keyword';
+        keywordSpan.textContent = wordData.fullSentence;
+        li.appendChild(keywordSpan);
+
+        if (wordData.attempts && wordData.attempts > 1) {
+            const attemptBadge = document.createElement('span');
+            attemptBadge.style.cssText = 'margin-left:8px;font-size:0.7em;color:var(--text-dim);';
+            attemptBadge.textContent = `(${wordData.attempts} misses)`;
+            li.appendChild(attemptBadge);
+        }
+
+        const sentence = document.createElement('div');
+        sentence.className = 'sentence';
+        sentence.textContent = 'Chinese: ' + (wordData.chineseTranslation || wordData.blankedSentence || '');
+        li.appendChild(sentence);
+
+        // Action buttons
+        const actions = document.createElement('div');
+        actions.className = 'word-actions';
+
+        const speakBtn = document.createElement('button');
+        speakBtn.className = 'mini-button';
+        speakBtn.textContent = '🔊 Hear English';
+        speakBtn.onclick = () => speakSentence(wordData.fullSentence);
+        actions.appendChild(speakBtn);
+
+        if (type === 'review') {
+            const exampleBtn = document.createElement('button');
+            exampleBtn.className = 'mini-button';
+            exampleBtn.textContent = '✨ Examples';
+            exampleBtn.onclick = () => loadExamples(wordData.fullSentence, li, exampleBtn);
+            actions.appendChild(exampleBtn);
+        }
+        li.appendChild(actions);
+
+        return li;
+    }
+
+    async function loadExamples(keyword, container, btn) {
+        // Remove any existing examples box for this item
+        const existing = container.querySelector('.examples-box');
+        if (existing) { existing.remove(); btn.textContent = '✨ Examples'; return; }
+
+        btn.disabled = true;
+        btn.textContent = 'Loading…';
+
+        const box = document.createElement('div');
+        box.className = 'examples-box';
+        box.innerHTML = '<span class="examples-loading">Generating examples…</span>';
+        container.appendChild(box);
+
+        const apiKey = ""; // Provided by environment if available
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`;
+        const payload = {
+            contents: [{
+                role: "user",
+                parts: [{ text: `Generate 2 short, distinct example sentences using the English word "${keyword}". Provide the response as a JSON array of strings, like ["Sentence 1.", "Sentence 2."].` }]
+            }],
+            generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: { type: "ARRAY", items: { "type": "STRING" } }
+            }
+        };
+
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error('Network response ' + response.status);
+            const result = await response.json();
+            const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error('No content in response');
+            const sentences = JSON.parse(text);
+            if (!Array.isArray(sentences) || sentences.length === 0) throw new Error('Bad format');
+
+            box.innerHTML = `<strong>Examples for "${keyword}":</strong><ul>${sentences.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul>`;
+            btn.textContent = '✨ Hide';
+        } catch (err) {
+            box.classList.add('error');
+            box.innerHTML = `<em>Could not load examples (${escapeHtml(err.message)}). The example service may not be configured in this environment.</em>`;
+            btn.textContent = '✨ Examples';
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[c]));
+    }
+
+    // ====================================================================
+    // EVENT HANDLERS
+    // ====================================================================
+    loadWordsButton.addEventListener('click', () => {
+        const rawLines = wordInputArea.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (rawLines.length === 0) {
+            showMessageBox("Please enter some vocabulary pairs to test!");
+            return;
+        }
+        sentencesToTest = [];
+        let invalidLines = 0;
+        rawLines.forEach(line => {
+            const parsed = parseVocabularyLine(line);
+            if (parsed) {
+                sentencesToTest.push(parsed);
+            } else {
+                invalidLines++;
+            }
+        });
+        if (sentencesToTest.length === 0) {
+            showMessageBox("No valid words. Use the format: English word: Chinese translation", 3000);
+            return;
+        }
+        if (invalidLines > 0) {
+            showMessageBox(`Loaded ${sentencesToTest.length}. Skipped ${invalidLines} invalid lines.`, 2500);
+        } else {
+            showMessageBox(`Loaded ${sentencesToTest.length} words!`, 1500);
+        }
+        overlayMessage.innerHTML = `Ready to play with <strong>${sentencesToTest.length}</strong> words!`;
+        wordInputArea.style.display = 'none';
+        loadWordsButton.style.display = 'none';
+        overlayStartGameButton.style.display = 'inline-block';
+    });
+
+    wordInput.addEventListener('input', (event) => {
+        if (!gameRunning || !currentChallenge || currentChallenge.isMatched || !currentChallenge.isFalling) return;
+        const typed = normalizeAnswer(event.target.value);
+        const target = normalizeAnswer(currentChallenge.keyword);
+        if (target.startsWith(typed) && typed.length > 0) {
+            wordInput.classList.remove('incorrect');
+            wordInput.classList.add('correct');
+        } else if (typed.length > 0) {
+            wordInput.classList.remove('correct');
+            wordInput.classList.add('incorrect');
+        } else {
+            wordInput.classList.remove('correct', 'incorrect');
+        }
+        if (typed === target) handleCorrectChallenge();
+    });
+
+    replayAudioButton.addEventListener('click', () => {
+        if (gameRunning && currentChallenge && !currentChallenge.isMatched) {
+            speakSentence(currentChallenge.fullSentence);
+        }
+    });
+
+    skipButton.addEventListener('click', () => {
+        if (gameRunning && currentChallenge && !currentChallenge.isMatched) {
+            handleMissedChallenge('skip');
+        }
+    });
+
+    hintButton.addEventListener('click', useHint);
+    pauseButton.addEventListener('click', pauseGame);
+    resumeButton.addEventListener('click', resumeGame);
+    overlayStartGameButton.addEventListener('click', () => startGame(false));
+
+    document.getElementById('recapPlayAgainButton').addEventListener('click', () => startGame(false));
+    document.getElementById('recapNewGameButton').addEventListener('click', showSetupScreen);
+    document.getElementById('practiceMissedButton').addEventListener('click', () => startGame(true));
+
+    speedButtonsContainer.addEventListener('click', (event) => {
+        if (event.target.tagName !== 'BUTTON' || !event.target.dataset.speed) return;
+        document.querySelectorAll('.speed-buttons button').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        baseSpeedSetting = event.target.dataset.speed;
+        baseSpeed = SPEED_PRESETS[baseSpeedSetting];
+        currentGlobalSpeed = baseSpeed;
+        if (currentChallenge && gameRunning) currentChallenge.speed = currentGlobalSpeed;
+        updateSpeedDisplay();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (gameRunning && !isPaused) { e.preventDefault(); pauseGame(); }
+            else if (isPaused) { e.preventDefault(); resumeGame(); }
+        }
+        if (e.key === 'Tab' && gameRunning && currentChallenge && !currentChallenge.isMatched) {
+            e.preventDefault();
+            useHint();
+        }
+    });
+
+    // ====================================================================
+    // BOOT
+    // ====================================================================
+    window.addEventListener('load', () => {
+        buildLivesDisplay();
+        resizeCanvas();
+        wordInputArea.value = DEFAULT_SENTENCES.join('\n');
+        updateLivesDisplay();
+        updateScoreDisplay();
+        updateSpeedDisplay();
+        updateProgressBar();
+        showSetupScreen();
+    });
+    window.addEventListener('resize', resizeCanvas);
+    </script>
+</body>
+</html>
